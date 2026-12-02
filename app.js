@@ -138,6 +138,8 @@ function home() {
 }
 
 /* ---------- Exercise builders ---------- */
+// Wrong options that are actually right too (fact-check): never offer them as wrong answers.
+const CONFUSABLE = { "bien": ["good"], "bueno": ["well"], "mañana": ["the morning"], "la mañana": ["tomorrow"] };
 const allWords = () => COURSE.flatMap(u => u.lessons.flatMap(l => l.words));
 const allSentences = () => COURSE.flatMap(u => u.lessons.flatMap(l => l.sentences));
 function tilesFor(target, lang, skip) {
@@ -149,7 +151,7 @@ function tilesFor(target, lang, skip) {
 function makeExercises(lesson) {
   const ex = [{ type: "match", label: "Tap the matching pairs", pairs: lesson.words }];
   for (const [es, en] of pick(lesson.words, 3)) {
-    const wrong = pick(allWords().filter(w => w[1] !== en), 3).map(w => w[1]);
+    const wrong = pick(allWords().filter(w => w[1] !== en && !(CONFUSABLE[es] || []).includes(w[1])), 3).map(w => w[1]);
     ex.push({ type: "choose", label: "Select the correct meaning", prompt: es, speak: es, options: shuffle([en, ...wrong]), answer: en });
   }
   for (const s of lesson.sentences) {
