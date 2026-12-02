@@ -30,6 +30,8 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&
 // Compare answers ignoring case, punctuation and extra spaces (accents still count).
 const norm = s => s.toLowerCase().replace(/[¿?¡!.,]/g, "").replace(/\s+/g, " ").trim();
 const words = s => norm(s).split(" ");
+// Word tiles keep their real capitals ("I", "Ana", "Monday"); only the sentence's first word is lowercased.
+const tileWords = s => s.replace(/[¿?¡!.,]/g, "").trim().split(/\s+/).map((w, i) => i === 0 && w !== "I" && !/^(Ana|Pablo|Lucía)$/.test(w) ? w.toLowerCase() : w);
 const lessonId = (u, l) => `${u}-${l}`;
 
 /* ---------- Sound: tiny synthesized effects (no audio files) ---------- */
@@ -143,9 +145,10 @@ const CONFUSABLE = { "bien": ["good"], "bueno": ["well"], "mañana": ["the morni
 const allWords = () => COURSE.flatMap(u => u.lessons.flatMap(l => l.words));
 const allSentences = () => COURSE.flatMap(u => u.lessons.flatMap(l => l.sentences));
 function tilesFor(target, lang, skip) {
-  const pool = allSentences().filter(o => o !== skip).flatMap(o => words(o[lang]));
-  const extra = pick([...new Set(pool)].filter(w => !words(target).includes(w)), 3);
-  return shuffle([...words(target), ...extra]);
+  const pool = allSentences().filter(o => o !== skip).flatMap(o => tileWords(o[lang]));
+  const mine = tileWords(target), low = mine.map(w => w.toLowerCase());
+  const extra = pick([...new Set(pool)].filter(w => !low.includes(w.toLowerCase())), 3);
+  return shuffle([...mine, ...extra]);
 }
 
 function makeExercises(lesson) {
