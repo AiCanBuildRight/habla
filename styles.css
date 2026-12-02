@@ -66,3 +66,39 @@ button { font: inherit; cursor: pointer; border: 0; }
 .done h1 { font-size: 30px; margin: 6px 0; color: var(--brand-dark); }
 .pill { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 22px; font-weight: 800; font-size: 20px; }
 .done .btn { margin-top: 24px; }
+
+/* ---- Step 2: hearts, streak, goal, mascot, listening, matching ---- */
+.topbar { justify-content: space-between; gap: 10px; }
+.goal { position: relative; flex: 1; max-width: 110px; height: 22px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.goal i { position: absolute; inset: 0 auto 0 0; background: #FFC83D; border-radius: 99px; }
+.goal span { position: relative; display: block; text-align: center; font-size: 13px; line-height: 22px; }
+.lesson-top .stat { font-size: 18px; }
+
+.sol { flex: none; animation: bob 2.4s ease-in-out infinite; }
+.sol.wow { animation: pop .6s ease-out, bob 2.4s ease-in-out .6s infinite; }
+.sol.sad { animation: none; filter: saturate(.6); }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(4deg); } }
+@keyframes pop { 0% { transform: scale(.3); } 70% { transform: scale(1.15); } }
+
+.hello, .prompt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.bubble { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 16px; font-weight: 800; font-size: 17px; }
+.bubble::before { content: ""; position: absolute; left: -10px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-right-color: var(--line); border-left: 0; }
+.prompt.bubble { font-size: 22px; display: flex; align-items: center; gap: 10px; margin: 0; }
+.speak { background: #EDE7FF; color: #6C4DF6; border-radius: 12px; font-size: 20px; padding: 6px 9px; box-shadow: 0 3px 0 #CFC3FF; }
+.listen { display: flex; align-items: center; gap: 16px; justify-content: center; margin: 4px 0 22px; }
+.speak.big { font-size: 44px; padding: 16px 24px; border-radius: 20px; box-shadow: 0 6px 0 #CFC3FF; }
+.speak.slow { font-size: 26px; }
+
+.tile.used { visibility: visible; background: var(--line); color: transparent; border-color: var(--line); }
+.match { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.match .tile { padding: 16px 8px; }
+.tile.sel { border-color: var(--brand); background: #FFF0E3; color: var(--brand-dark); }
+.tile.matched { opacity: .35; border-color: var(--good); background: var(--good-bg); }
+.tile.wrong { border-color: var(--bad); background: var(--bad-bg); animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+.pills { display: flex; gap: 10px; }
+.goal-pill { font-size: 16px; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; animation: fall 2.6s linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
