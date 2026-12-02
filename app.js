@@ -107,7 +107,7 @@ function topbar() {
     <div class="stat" title="Day streak">🔥 ${streakNow()}</div>
     <div class="stat" title="Hearts">❤️ ${state.hearts}</div>
     <div class="stat" title="Total XP">⭐ ${state.xp}</div>
-    <div class="goal" title="Daily goal: ${DAILY_GOAL} XP"><i style="width:${pct}%"></i><span>${todayXp()}/${DAILY_GOAL}</span></div>
+    <div class="goal" title="Daily goal: ${DAILY_GOAL} XP"><i style="width:${pct}%"></i><span>${todayXp() >= DAILY_GOAL ? "Goal ✓" : `${todayXp()}/${DAILY_GOAL} XP`}</span></div>
   </div>`;
 }
 
