@@ -275,3 +275,6 @@ home();
 new MutationObserver(() => document.querySelectorAll(".confetti i:not([style])").forEach(i => {
   i.style.cssText = `left:${Math.random() * 100}%;background:${pick(["#FF7A1A", "#E9479A", "#6C4DF6", "#0EA5A4", "#FFC83D"], 1)[0]};animation-delay:${Math.random() * .8}s`;
 })).observe($app, { childList: true });
+
+// Installable + offline (needs https or localhost).
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
