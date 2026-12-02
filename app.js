@@ -65,6 +65,24 @@ function say(text, slow) {
   speechSynthesis.speak(u);
 }
 
+/* ---------- Ears: the browser's built-in speech recognition (Chrome, incl. Android) ---------- */
+const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
+const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g, ""); // accents don't matter when speaking
+// Share of the target's words heard, in any order. 75%+ counts as correct.
+function heardScore(target, heard) {
+  const want = plain(target).split(" "), got = new Set(plain(heard).split(" "));
+  return want.filter(w => got.has(w)).length / want.length;
+}
+function listenOnce(onResult, onEnd) {
+  const r = new Recognizer();
+  r.lang = "es-ES"; r.interimResults = true; r.maxAlternatives = 3;
+  r.onresult = e => onResult([...e.results].map(x => x[0].transcript).join(" "), e.results[e.results.length - 1].isFinal);
+  r.onerror = e => onEnd(e.error);
+  r.onend = () => onEnd(null);
+  r.start();
+  return r;
+}
+
 /* ---------- Sol, the mascot (original SVG) ---------- */
 function sol(mood = "happy", size = 120) {
   const mouth = { happy: "M38 62 Q50 74 62 62", sad: "M38 70 Q50 60 62 70", wow: "M44 64 Q50 74 56 64 Q50 58 44 64" }[mood];
@@ -146,6 +164,10 @@ function makeExercises(lesson) {
   if (esVoice) for (const s of pick(lesson.sentences, 2)) {
     ex.push({ type: "listen", label: "Tap what you hear", speak: s.es, tiles: tilesFor(s.es, "es", s), answers: [s.es], shown: s.es });
   }
+  if (Recognizer && !(state.noMicUntil > Date.now())) {
+    const s = pick(lesson.sentences, 1)[0];
+    ex.push({ type: "speak", label: "Say it in Spanish", prompt: s.es, speak: s.es, shown: s.es });
+  }
   const [first, ...rest] = ex;
   return [first, ...shuffle(rest)];
 }
@@ -197,6 +219,32 @@ function showExercise() {
       chip.onclick = () => { chip.remove(); t.classList.remove("used"); ex.built.splice(ex.built.indexOf(+t.dataset.i), 1); btn.disabled = !ex.built.length; };
       line.appendChild(chip); btn.disabled = false;
     });
+  } else if (ex.type === "speak") {
+    area.innerHTML = `<div class="heard"></div><button class="mic" aria-label="Tap and speak">🎤<span>Tap and speak</span></button>
+      <button class="skip">Can't speak now</button>`;
+    const mic = area.querySelector(".mic"), heard = area.querySelector(".heard");
+    btn.hidden = true;
+    let rec = null;
+    mic.onclick = () => {
+      if (rec) return rec.stop();
+      speechSynthesis.cancel();
+      mic.classList.add("on"); mic.querySelector("span").textContent = "Listening…";
+      let last = "";
+      rec = listenOnce((text, final) => {
+        last = text; heard.textContent = `“${text}”`;
+        if (final && heardScore(ex.shown, text) >= 0.75) rec.stop();
+      }, err => {
+        rec = null; mic.classList.remove("on"); mic.querySelector("span").textContent = "Tap and speak";
+        if (err === "not-allowed" || err === "service-not-allowed") { heard.textContent = "Microphone blocked: allow it in your browser, or skip."; return; }
+        if (!last) { if (!err) heard.textContent = "I didn't hear anything. Try again?"; return; }
+        ex.heard = last;
+        btn.hidden = false; check(ex);
+      });
+    };
+    area.querySelector(".skip").onclick = () => { // no penalty; speaking exercises pause for an hour
+      state.noMicUntil = Date.now() + 60 * 60 * 1000; save(); L.correct++; btn.hidden = false;
+      L.i++; L.i < L.list.length ? showExercise() : finish();
+    };
   } else if (ex.type === "match") {
     const left = shuffle(ex.pairs.map(p => p[0])), right = shuffle(ex.pairs.map(p => p[1]));
     area.innerHTML = `<div class="match">${left.map((w, i) => `<button class="tile m" data-side="es" data-w="${esc(w)}">${esc(w)}</button><button class="tile m" data-side="en" data-w="${esc(right[i])}">${esc(right[i])}</button>`).join("")}</div>`;
@@ -218,8 +266,10 @@ function showExercise() {
 }
 
 function check(ex) {
-  const given = ex.type === "choose" ? ex.picked : ex.built.map(i => ex.tiles[i]).join(" ");
-  const ok = ex.type === "choose" ? given === ex.answer : ex.answers.some(a => norm(a) === norm(given));
+  const given = ex.type === "choose" ? ex.picked : ex.type === "speak" ? ex.heard : ex.built.map(i => ex.tiles[i]).join(" ");
+  const ok = ex.type === "choose" ? given === ex.answer
+    : ex.type === "speak" ? heardScore(ex.shown, given) >= 0.75
+    : ex.answers.some(a => norm(a) === norm(given));
   if (ok) L.correct++;
   else { L.mistakes++; state.hearts = Math.max(0, state.hearts - 1); if (state.hearts < MAX_HEARTS && state.hearts === MAX_HEARTS - 1) state.heartAt = Date.now(); save(); L.list.push({ ...ex }); }
   feedback(ok, ex);
